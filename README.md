@@ -36,27 +36,32 @@ Abra a pasta extraída e localize a pasta sistema-pronto-socorro.
 Caso tenha o Git instalado, abra o terminal no local em que deseja salvar o projeto e execute:
 
 ```text
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/mariarodriguesds/pi2-2026-2-0102-grupo02.git
+cd pi2-2026-2-0102-grupo02
 ```
 
-Substitua ```URL_DO_REPOSITORIO``` pela ```URL HTTPS``` do repositório no GitHub.
-
-Após obter os arquivos, siga as etapas abaixo.
+Após obter os arquivos, siga as etapas abaixo. Os comandos partem da pasta raiz do repositório.
 
 ### 3. Pré-requisitos
 
 Antes de executar o sistema, é necessário ter:
 
-- Node.js instalado.
-- MySQL instalado e em execução, diretamente ou por meio de uma ferramenta como o XAMPP.
-- Uma ferramenta para administrar o banco de dados, como o MySQL Workbench ou o phpMyAdmin.
+- Node.js 18 ou mais novo (o npm vem junto).
+- MySQL 8.0.16 ou mais novo, ou MariaDB 10.2.1 ou mais novo, instalado e em execução, diretamente ou por meio de uma ferramenta como o XAMPP. Versões mais antigas não aceitam o `CHECK` das cinco cores da triagem.
+- Opcional: uma ferramenta para administrar o banco de dados, como o MySQL Workbench ou o phpMyAdmin.
+- Opcional: Git, para clonar o repositório.
 
 ### 4. Configuração do banco de dados
 
 - Inicie o serviço do MySQL.
-- Abra o MySQL Workbench, o phpMyAdmin ou outra ferramenta compatível.
-- Em uma instalação nova, execute `sistema-pronto-socorro/create.sql` para criar a estrutura completa e carregar dados fictícios de exemplo.
-- Verifique se o banco de dados foi criado corretamente.
+- Pelo terminal, na pasta raiz do repositório, execute o comando abaixo e digite a senha do seu usuário do MySQL:
+
+```text
+mysql -u root -p < sistema-pronto-socorro/create.sql
+```
+
+- Ou, pelo MySQL Workbench ou phpMyAdmin, abra e execute o arquivo `sistema-pronto-socorro/create.sql`.
+- O script cria o banco `pronto_socorro`, as quatro tabelas e os dados fictícios de exemplo. Ele pode ser executado mais de uma vez sem erro e sem duplicar os dados.
 
 ### 5. Configuração e execução
 
@@ -102,9 +107,19 @@ npm install
 
 #### 5.3. Configuração do sistema principal
 
-Na pasta pronto-socorro/javascript, crie uma cópia do arquivo ```config.example.js``` e nomeie-a como ```config.js```.
+Na pasta sistema-pronto-socorro/pronto-socorro, crie o arquivo ```config.js``` a partir do ```config.example.js```:
 
-Preencha o arquivo ```config.js``` com as informações de conexão do seu banco de dados MySQL.
+```text
+cp javascript/config.example.js javascript/config.js
+```
+
+No Windows (Prompt de Comando), use:
+
+```text
+copy javascript\config.example.js javascript\config.js
+```
+
+Abra o arquivo ```javascript/config.js``` e troque `SUA_SENHA_AQUI` pela senha do seu MySQL. Se o seu usuário não for `root`, troque também o `user`. O banco já se chama `pronto_socorro` e a porta do sistema é 3000.
 
 Importante: os arquivos config.js devem conter as configurações locais de cada ambiente. Não compartilhe nem envie esses arquivos ao GitHub quando contiverem senhas ou outras informações privadas.
 
@@ -126,10 +141,23 @@ Abra o navegador e acesse:
 http://localhost:3000
 ```
 
+#### 5.5. Dados de teste
+
+O sistema não tem login nesta versão: qualquer pessoa acessa as telas de Recepção, Triagem e Médico pela página inicial. O `create.sql` já carrega dados fictícios para testar:
+
+- Pacientes com CPF `00000000001`, `00000000002` e `00000000003`.
+- Atendimentos `AT0001` e `AT0002` aguardando médico (classificação amarela), `AT0003` aguardando triagem e `AT0004` já confirmado, com uma medicação.
+
 
 ### 6. Estrutura do projeto
 
 ```text
+README.md
+docs/
+├── escopo.pdf
+├── modelos-banco.md
+├── modelo-logico-triagem.md
+└── estados-atendimento.md
 sistema-pronto-socorro/
 ├── create.sql
 ├── pronto-socorro/
@@ -179,12 +207,16 @@ sistema-pronto-socorro/
 - O arquivo ```config.example.js``` deve permanecer no repositório para orientar a configuração em outros computadores.
 
 
-## Atualizações: triagem e integração da recepção
+## Como usar
 
-Os [modelos conceitual, lógico e físico](docs/modelos-banco.md) incluem o diagrama entidade-relacionamento. As regras para bases anteriores à triagem estão em [docs/modelo-logico-triagem.md](docs/modelo-logico-triagem.md).
+- **Recepção:** busque o paciente pelo CPF. Se ele não existir, cadastre; se existir, edite os dados ou abra o atendimento. O número do atendimento (AT0001, AT0002...) aparece na tela e o atendimento vai para a fila de triagem.
+- **Consulta de atendimento (recepção):** busque pelo número do atendimento ou pelo CPF. Por ela a recepção cancela o atendimento informando o motivo ou altera o paciente e a data e hora de chegada.
+- **Triagem (enfermagem):** clique em Triar, registre os sinais vitais, as queixas e a cor do Protocolo de Manchester. O atendimento vai para Aguardando médico, onde a cor ainda pode ser reclassificada enquanto o médico não abriu o atendimento.
+- **Médico:** o painel mostra os atendimentos pela cor e, na mesma cor, por quem foi triado primeiro. Em Acessar, o médico vê os dados do paciente e da triagem, registra medicações e orientações e confirma o atendimento com a alta.
+- **Teste rápido da prioridade:** em uma base nova, registre a triagem de `AT0003` como vermelho e confira no painel do médico que ele aparece antes de `AT0001` e `AT0002`, que são amarelos.
 
-- Base nova: execute create.sql com MySQL 8.0.16+ ou MariaDB 10.2.1+ para garantir o CHECK das cinco cores.
-- Recepção: busque um CPF, cadastre ou edite o paciente e abra o atendimento. O número aparece na tela; o atendimento passa a constar em /triagem.html.
-- Triagem: a fila atualiza automaticamente a cada 15 segundos e pelo botão Atualizar lista. Escolha uma cor para encaminhar o atendimento à fila médica.
-- Recepção: consulte pelo CPF ou número do atendimento, edite o vínculo do paciente, o status, as observações e as orientações. Para cancelar, informe o motivo.
-- Médico: confirme pela fila para registrar a alta. Em uma base nova, registre `AT0003` como vermelho na triagem e verifique que ele aparece antes de `AT0001` e `AT0002`, que são amarelos.
+## Documentação
+
+- [Modelos conceitual, lógico e físico do banco](docs/modelos-banco.md)
+- [Modelo lógico da triagem](docs/modelo-logico-triagem.md)
+- [Estados do atendimento](docs/estados-atendimento.md)

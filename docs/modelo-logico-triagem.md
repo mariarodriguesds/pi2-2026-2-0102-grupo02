@@ -19,7 +19,7 @@ A chave primária de triagem é id_triagem. id_atendimento é uma chave estrange
 
 As cinco cores são armazenadas em maiúsculas; a collation ascii_bin impede variações de caixa. O CHECK exige MySQL 8.0.16+ ou MariaDB 10.2.1+. O índice de classificação permite futuras consultas por prioridade.
 
-Para bases novas, execute sistema-pronto-socorro/create.sql. Para bases existentes no modelo anterior, execute migrations/001_triagem.sql uma vez. A migração copia as triagens classificadas e preserva os campos legados de atendimento para conferência. Se houver cores inválidas, a cópia falha: corrija os dados e repita somente o INSERT (o DDL MySQL não é transacional). Registros sem classificação permanecem pendentes; os sinais legados são preservados no atendimento.
+Para criar o banco, execute sistema-pronto-socorro/create.sql.
 
 # Integrações
 
